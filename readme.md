@@ -42,7 +42,7 @@ interface RectReadOnly {
 }
 
 type Options = {
-  // Debounce events in milliseconds
+  // Debounce events in milliseconds after the first measurement
   debounce?: number | { scroll: number; resize: number }
   // React to nested scroll changes, don't use this if you know your view is static
   scroll?: boolean
