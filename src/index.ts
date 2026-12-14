@@ -149,7 +149,15 @@ function useMeasure(
   // add scroll-listeners / observers
   function addListeners() {
     if (!state.current.element) return
-    state.current.resizeObserver = new ResizeObserver(scrollChange)
+    let firstObservation = true
+    state.current.resizeObserver = new ResizeObserver(() => {
+      if (firstObservation) {
+        firstObservation = false
+        forceRefresh()
+      } else {
+        scrollChange()
+      }
+    })
     state.current.resizeObserver!.observe(state.current.element)
     if (scroll && state.current.scrollContainers) {
       state.current.scrollContainers.forEach((scrollContainer) =>

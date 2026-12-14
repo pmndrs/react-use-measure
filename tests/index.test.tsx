@@ -166,8 +166,24 @@ describe('useMeasure', () => {
     expect(getBounds(tools).height).toBe(200 * 0.8)
   })
 
+  it('measures immediately on the first observation and debounces later resizes', async () => {
+    const tools = render(<Test options={{ debounce: 200 }} />)
+
+    await nextFrame()
+    expect(getBounds(tools).width).toBe(200)
+
+    fireEvent.click(tools.getByTestId('box'))
+    await nextFrame()
+    expect(getBounds(tools).width).toBe(200)
+
+    await wait(250)
+    expect(getBounds(tools).width).toBe(400)
+  })
+
   it('debounces the scroll events', async () => {
     const tools = render(<Test options={{ scroll: true, debounce: { scroll: 50, resize: 0 } }} />)
+    await nextFrame()
+    expect(getBounds(tools).width).toBe(200)
 
     const wrapper = tools.getByTestId('wrapper')
 
