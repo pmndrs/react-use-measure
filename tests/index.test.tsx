@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { render, cleanup, RenderResult, fireEvent } from '@testing-library/react'
 import Polyfill from 'resize-observer-polyfill'
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 
 import useMeasure, { Options } from '../src/index'
 
@@ -195,6 +195,57 @@ describe('useMeasure', () => {
     await nextFrame()
 
     expect(getBounds(tools).top).toBe(500)
+  })
+
+  it('disconnects the observer when the measured element is removed', async () => {
+    const observe = vi.fn()
+    const disconnect = vi.fn()
+    class TrackingObserver extends ResizeObserver {
+      observe(target: Element) {
+        observe(target)
+        super.observe(target)
+      }
+
+      disconnect() {
+        disconnect()
+        super.disconnect()
+      }
+    }
+
+    function Detachable({ show, width = 200 }: { show: boolean; width?: number }) {
+      const [ref, bounds] = useMeasure({ polyfill: TrackingObserver, scroll: true })
+      return (
+        <div data-testid="scroller" style={{ overflow: 'auto' }}>
+          {show && <div ref={ref} style={{ width, height: 100 }} />}
+          <output>{bounds.width}</output>
+        </div>
+      )
+    }
+
+    const tools = render(<Detachable show={false} />)
+    const scroller = tools.getByTestId('scroller')
+    const addListener = vi.spyOn(scroller, 'addEventListener')
+    const removeListener = vi.spyOn(scroller, 'removeEventListener')
+    tools.rerender(<Detachable show />)
+    await nextFrame()
+    expect(tools.getByRole('status').textContent).toBe('200')
+    expect(observe).toHaveBeenCalledTimes(1)
+    const scrollListener = addListener.mock.calls.find(([type]) => type === 'scroll')?.[1]
+    expect(scrollListener).toEqual(expect.any(Function))
+
+    tools.rerender(<Detachable show width={300} />)
+    await nextFrame()
+    expect(tools.getByRole('status').textContent).toBe('300')
+    expect(observe).toHaveBeenCalledTimes(1)
+
+    tools.rerender(<Detachable show={false} />)
+    expect(disconnect).toHaveBeenCalledTimes(1)
+    expect(removeListener).toHaveBeenCalledWith('scroll', scrollListener, true)
+
+    tools.rerender(<Detachable show width={400} />)
+    await nextFrame()
+    expect(tools.getByRole('status').textContent).toBe('400')
+    expect(observe).toHaveBeenCalledTimes(2)
   })
 
   it('throws an descriptive error when the browser does not support ResizeObserver', () => {

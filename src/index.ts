@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useMemo } from 'react'
+import { useCallback, useEffect, useState, useRef, useMemo } from 'react'
 
 function createDebounce<T extends (...args: any[]) => void>(callback: T, ms: number) {
   let timeoutId: number
@@ -143,6 +143,7 @@ function useMeasure(
       } else if ('onorientationchange' in window) {
         window.removeEventListener('orientationchange', state.current.orientationHandler)
       }
+      state.current.orientationHandler = null
     }
   }
 
@@ -172,13 +173,18 @@ function useMeasure(
   }
 
   // the ref we expose to the user
-  const ref = (node: HTMLOrSVGElement | null) => {
-    if (!node || node === state.current.element) return
-    removeListeners()
-    state.current.element = node
-    state.current.scrollContainers = findScrollContainers(node)
-    addListeners()
-  }
+  const ref = useCallback(
+    (node: HTMLOrSVGElement | null) => {
+      if (node === state.current.element) return
+      removeListeners()
+      state.current.element = node
+      if (node) {
+        state.current.scrollContainers = findScrollContainers(node)
+        addListeners()
+      }
+    },
+    [ResizeObserver, scroll, scrollChange],
+  )
 
   // add general event listeners
   useOnWindowScroll(scrollChange, Boolean(scroll))
