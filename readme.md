@@ -54,7 +54,26 @@ type Options = {
 
 useMeasure(
   options: Options = { debounce: 0, scroll: false }
-): [React.MutableRefObject<HTMLElement | SVGElement>, RectReadOnly]
+): [(element: HTMLElement | SVGElement | null) => void, RectReadOnly, () => void]
+```
+
+### Refreshing bounds manually
+
+The third return value is a function that measures the referenced element again without waiting for the debounce interval. Call it after a known layout change, such as a sibling resizing, that changes the element's position without resizing it.
+
+```jsx
+import { useEffect } from 'react'
+import useMeasure from 'react-use-measure'
+
+function App({ layoutVersion }) {
+  const [ref, bounds, refresh] = useMeasure()
+
+  useEffect(() => {
+    refresh()
+  }, [layoutVersion, refresh])
+
+  return <div ref={ref}>{bounds.left}</div>
+}
 ```
 
 # ⚠️ Notes
